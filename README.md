@@ -2,9 +2,22 @@
 
 ### Privacy-Aware Customer Call Emotion Analysis
 
-SentimentFlow API is a Python-based web service for analyzing customer support conversations from either audio files or raw conversation text.
+SentimentFlow API is a Python web service that analyses customer support conversations from audio files or raw text. It returns a speaker-labelled transcript, an emotion timeline, a summary and a final verdict, and it removes personal data **locally, before any text reaches the LLM**.
 
-The project includes a small set of fictitious customer support examples in `tests/test.txt`, which can be copied into `/analyze-conversation`. Example `.mp3` files can be used with `/analyze` for audio-based testing.
+**Highlights**
+
+- Speech-to-text with `faster-whisper`, privacy filtering with regex and spaCy NER, and a hybrid emotion model (DistilRoBERTa classifier + LLM refinement).
+- Cost control: caps on LLM calls, with heuristic and classifier-only fallbacks.
+- FastAPI service, Docker / docker-compose deployment and 17 pytest unit tests.
+
+**Quick start**
+
+```bash
+cp .env.example .env        # add your CampusAI credentials
+docker compose up --build   # then open http://localhost:8000/docs
+```
+
+The project includes fictitious customer support examples in `tests/test.txt`, which can be pasted into `/analyze-conversation`, and example audio files in `AUDIO/` for `/analyze`.
 
 ---
 
@@ -75,7 +88,7 @@ Example:
 
 ```text
 "My name is Alice and I live in Copenhagen."
-````
+```
 
 becomes:
 
@@ -205,9 +218,9 @@ For long conversations, the pipeline automatically falls back to:
 
 # Dataset and Evaluation
 
-**There is only two AI generated audio, as I could not use audio from my company and I had a hard time generating more. Future work could be testing to see how well it would work with a larger audio, noise in the background and long calls (as they would be very token expensive and we would need some kind of failsafe)**
+> **Limitation:** the audio test set consists of only two AI-generated calls, because real company audio could not be used for privacy reasons. Future work should test longer recordings, background noise and long calls, which would also need a safeguard against high token costs.
 
-The original proposal mentioned public datasets such as the Amazon Customer Service dataset and Hugging Face Emotion dataset for potential fine-tuning or benchmarking. (https://huggingface.co/datasets/AxonData/multilingual-call-center-speech-dataset Could be used, but calls are too long)
+The original proposal mentioned public datasets such as the Amazon Customer Service dataset and the Hugging Face Emotion dataset for possible fine-tuning or benchmarking. The [multilingual call-center speech dataset](https://huggingface.co/datasets/AxonData/multilingual-call-center-speech-dataset) could also be used, but its calls are too long for the current LLM-call limits.
 
 The current implementation does not perform custom model fine-tuning. Instead, it uses:
 
@@ -299,9 +312,9 @@ CAMPUSAI_MODEL="Gemma 4"
 CAMPUSAI_EMBED_MODEL="Nomic Embed Text"
 ```
 
-The real `.env` file should not be committed to Git.
+Copy `.env.example` to `.env` and fill in your credentials. The real `.env` file is not committed to Git.
 
-An `.env.example` file should be included instead.
+> CampusAI is DTU's internal LLM service, so a DTU API key is needed for the LLM steps. Without it, the pipeline falls back to heuristic role detection and classifier-only emotion analysis.
 
 The system supports both:
 
@@ -386,7 +399,7 @@ Run tests with:
 docker compose run --rm sentimentflow-api python -m pytest
 ```
 
-Current tests validate:
+The 17 current tests validate:
 
 * privacy filtering
 * emotion mapping
@@ -425,7 +438,4 @@ Potential extensions:
 
 Nil Mataró i Llobet
 
-Developed as part of the DTU AI/LLM course project focused on Natural Language Processing
-
-```
-```
+Developed as an individual project for the DTU special course on Natural Language Processing, LLM Operations and Knowledge Graphs (2026).
